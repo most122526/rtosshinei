@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>室内环境监测与调控系统 | 智能家居中控</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e8f0fa 0%, #d4e0ec 100%);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 毛玻璃卡片 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s ease;
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            padding: 20px 28px;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #1a6d8f, #2a9d8f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .badge {
+            background: #2a9d8f20;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            color: #1a6d8f;
+            border: 1px solid #2a9d8f40;
+        }
+
+        .status-tag {
+            background: #ffffffcc;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        /* 传感器网格 */
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .sensor-card {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 24px;
+            padding: 20px 16px;
+            text-align: center;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s;
+        }
+
+        .sensor-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .sensor-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+            color: #5a7c9e;
+        }
+
+        .sensor-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e4663;
+            line-height: 1.2;
+            margin-top: 8px;
+        }
+
+        .unit {
+            font-size: 0.8rem;
+            color: #7a9cbe;
+        }
+
+        /* 设备状态区域 */
+        .device-panel {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 28px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .device-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2c5a7a;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .device-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: space-around;
+        }
+
+        .device-item {
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .device-icon {
+            width: 60px;
+            height: 60px;
+            background: #f0f4f9;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .device-item.on .device-icon {
+            background: #2a9d8f20;
+            border-color: #2a9d8f;
+            box-shadow: 0 0 12px #2a9d8f40;
+        }
+
+        .device-name {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #4a6a8a;
+        }
+
+        .device-status {
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .device-item.on .device-status {
+            color: #2a9d8f;
+        }
+
+        .device-item.alert .device-icon {
+            background: #e76f5120;
+            border-color: #e76f51;
+        }
+
+        /* 控制按钮区域 */
+        .ctrl-section {
+            margin-bottom: 28px;
+        }
+
+        .ctrl-group {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 28px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+        }
+
+        .group-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #5a7c9e;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .ctrl-btn {
+            background: linear-gradient(145deg, #ffffff, #eef2f7);
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            color: #2c5a7a;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.96);
+        }
+
+        .ctrl-btn.primary {
+            background: linear-gradient(145deg, #2a9d8f, #238b7e);
+            color: white;
+            box-shadow: 0 4px 12px #2a9d8f40;
+        }
+
+        .ctrl-btn.warning {
+            background: linear-gradient(145deg, #e9c46a, #e0b84d);
+            color: #5a3e1b;
+        }
+
+        .ctrl-btn.danger {
+            background: linear-gradient(145deg, #e76f51, #dc5e3e);
+            color: white;
+        }
+
+        .mode-active {
+            background: #2a9d8f;
+            color: white;
+            box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2a9d8f;
+        }
+
+        /* 图表区域 */
+        .charts-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        .chart-card {
+            flex: 1;
+            min-width: 280px;
+            padding: 18px;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #3a6a8a;
+            margin-bottom: 12px;
+            padding-left: 8px;
+            border-left: 3px solid #2a9d8f;
+        }
+
+        .chart-box {
+            height: 220px;
+            width: 100%;
+        }
+
+        /* 日志区 */
+        .log-area {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 20px;
+            padding: 12px 16px;
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #4a6a8a;
+            height: 100px;
+            overflow-y: auto;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #7a9cbe;
+            margin-top: 20px;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50dd;
+            backdrop-filter: blur(12px);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            z-index: 1000;
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header glass-card">
+        <h1>🌿 室内环境监测与调控系统 <span class="badge">智能家居中控</span></h1>
+        <div class="status-tag" id="bemfaStatus">✅ 已连接巴法云</div>
+    </div>
+
+    <!-- 传感器数据卡片 -->
+    <div class="sensor-grid">
+        <div class="sensor-card"><div class="sensor-label">🌡️ 温度</div><div class="sensor-value" id="tempVal">--<span class="unit"> °C</span></div></div>
+        <div class="sensor-card"><div class="sensor-label">💧 湿度</div><div class="sensor-value" id="humiVal">--<span class="unit"> %</span></div></div>
+        <div class="sensor-card"><div class="sensor-label">🔊 声音分贝</div><div class="sensor-value" id="soundVal">--<span class="unit"> dB</span></div></div>
+        <div class="sensor-card"><div class="sensor-label">💡 光照强度</div><div class="sensor-value" id="lightVal">--<span class="unit"> lux</span></div></div>
+    </div>
+
+    <!-- 设备状态展示区 (解析千位百位十位个位) -->
+    <div class="device-panel">
+        <div class="device-title">📱 当前设备状态</div>
+        <div class="device-grid" id="deviceStatusGrid">
+            <div class="device-item" id="fanItem"><div class="device-icon">🌀</div><div class="device-name">风扇</div><div class="device-status" id="fanStatus">--</div></div>
+            <div class="device-item" id="curtainItem"><div class="device-icon">🪟</div><div class="device-name">窗帘</div><div class="device-status" id="curtainStatus">--</div></div>
+            <div class="device-item" id="lightItem"><div class="device-icon">💡</div><div class="device-name">照明灯</div><div class="device-status" id="lightDeviceStatus">--</div></div>
+            <div class="device-item" id="alarmItem"><div class="device-icon">🚨</div><div class="device-name">报警器</div><div class="device-status" id="alarmStatus">--</div></div>
+            <div class="device-item" id="systemItem"><div class="device-icon">⚙️</div><div class="device-name">系统运行</div><div class="device-status" id="systemRunStatus">--</div></div>
+            <div class="device-item" id="errorItem"><div class="device-icon">⚠️</div><div class="device-name">异常状态</div><div class="device-status" id="errorStatus">--</div></div>
+        </div>
+    </div>
+
+    <!-- 控制区域 -->
+    <div class="ctrl-section">
+        <div class="ctrl-group">
+            <div class="group-title">🌀 风扇控制</div>
+            <div class="button-row">
+                <button class="ctrl-btn primary" id="fanOnBtn">🔛 A1 · 风扇打开</button>
+                <button class="ctrl-btn" id="fanOffBtn">🔴 A2 · 风扇关闭</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="group-title">🪟 窗帘控制</div>
+            <div class="button-row">
+                <button class="ctrl-btn primary" id="curtainOpenBtn">☀️ A3 · 窗帘打开</button>
+                <button class="ctrl-btn" id="curtainCloseBtn">🌙 A4 · 窗帘关闭</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="group-title">💡 照明控制</div>
+            <div class="button-row">
+                <button class="ctrl-btn primary" id="lightOnBtn">✨ A5 · 照明打开</button>
+                <button class="ctrl-btn" id="lightOffBtn">🌑 A6 · 照明关闭</button>
+            </div>
+        </div>
+        <div class="ctrl-group">
+            <div class="group-title">🎮 模式切换</div>
+            <div class="button-row">
+                <button class="ctrl-btn warning" id="autoModeBtn">🤖 A7 · 自动模式</button>
+                <button class="ctrl-btn" id="manualModeBtn">👆 A8 · 手动模式</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图表区域 -->
+    <div class="charts-row">
+        <div class="chart-card glass-card">
+            <div class="chart-title">📈 温湿度趋势 (最近30条)</div>
+            <div id="tempHumiChart" class="chart-box"></div>
+        </div>
+        <div class="chart-card glass-card">
+            <div class="chart-title">🔊 声音 & 光照趋势</div>
+            <div id="soundLightChart" class="chart-box"></div>
+        </div>
+    </div>
+
+    <div class="glass-card" style="padding: 16px 20px;">
+        <div class="chart-title">📋 实时数据日志</div>
+        <div class="log-area" id="logPanel">
+            [系统] 等待设备上报数据...
+        </div>
+    </div>
+    <footer>⚡ 巴法云实时通信 | 数据格式: #温度#湿度#声音#光照#状态码#异常# | 状态码: 千位风扇 百位窗帘 十位照明 个位报警</footer>
+</div>
+
+<script>
+    // ========== 巴法云配置 ==========
+    const UID = "28449f804baf4a4a87efedc38a9e60ac";
+    const DATA_TOPIC = "rtosshuju";
+    const CTRL_TOPIC = "rtosctrl";
+    const POLL_INTERVAL = 800;
+
+    // 数据存储
+    let historyData = []; // 存储最近30条记录 {temp, humi, sound, light, timestamp}
+    let tempHumiChart = null, soundLightChart = null;
+
+    // 当前解析后的状态
+    let deviceStates = {
+        fan: 1,      // 1关闭 2打开
+        curtain: 1,
+        light: 1,
+        alarm: 0,
+        systemError: false
+    };
+    let statusCodeRaw = 0;
+
+    // 辅助函数: 解析系统运行状态 (4位数)
+    function parseSystemStatus(code) {
+        // 千位: 风扇 (2开 1关)
+        const fan = Math.floor(code / 1000) % 10;
+        // 百位: 窗帘 (1开 0关？根据文档百位1打开0关闭)
+        const curtain = Math.floor(code / 100) % 10;
+        // 十位: 照明灯
+        const lightDevice = Math.floor(code / 10) % 10;
+        // 个位: 报警
+        const alarm = code % 10;
+        return { fan, curtain, lightDevice, alarm };
+    }
+
+    // 更新UI设备状态
+    function updateDeviceUI() {
+        // 风扇: 千位 2=打开, 1=关闭
+        const fanIsOn = deviceStates.fan === 2;
+        const fanItem = document.getElementById("fanItem");
+        const fanStatusSpan = document.getElementById("fanStatus");
+        if (fanIsOn) {
+            fanItem.classList.add("on");
+            fanStatusSpan.innerText = "● 运行中";
+        } else {
+            fanItem.classList.remove("on");
+            fanStatusSpan.innerText = "○ 已关闭";
+        }
+
+        // 窗帘: 百位 1=打开, 0=关闭
+        const curtainIsOpen = deviceStates.curtain === 1;
+        const curtainItem = document.getElementById("curtainItem");
+        const curtainStatusSpan = document.getElementById("curtainStatus");
+        if (curtainIsOpen) {
+            curtainItem.classList.add("on");
+            curtainStatusSpan.innerText = "☀️ 已打开";
+        } else {
+            curtainItem.classList.remove("on");
+            curtainStatusSpan.innerText = "🌙 已关闭";
+        }
+
+        // 照明灯: 十位 1=打开, 0=关闭
+        const lightIsOn = deviceStates.light === 1;
+        const lightItem = document.getElementById("lightItem");
+        const lightDeviceStatusSpan = document.getElementById("lightDeviceStatus");
+        if (lightIsOn) {
+            lightItem.classList.add("on");
+            lightDeviceStatusSpan.innerText = "✨ 已开启";
+        } else {
+            lightItem.classList.remove("on");
+            lightDeviceStatusSpan.innerText = "🌑 已关闭";
+        }
+
+        // 报警: 个位 1=报警, 0=正常
+        const alarmActive = deviceStates.alarm === 1;
+        const alarmItem = document.getElementById("alarmItem");
+        const alarmStatusSpan = document.getElementById("alarmStatus");
+        if (alarmActive) {
+            alarmItem.classList.add("alert");
+            alarmStatusSpan.innerText = "🔔 警报触发";
+        } else {
+            alarmItem.classList.remove("alert");
+            alarmStatusSpan.innerText = "✓ 正常";
+        }
+
+        // 系统异常显示
+        const errorStatusSpan = document.getElementById("errorStatus");
+        if (currentErrorFlag === 1) {
+            errorStatusSpan.innerText = "⚠️ 出现异常";
+            document.getElementById("errorItem").classList.add("alert");
+        } else {
+            errorStatusSpan.innerText = "✓ 运行正常";
+            document.getElementById("errorItem").classList.remove("alert");
+        }
+        document.getElementById("systemRunStatus").innerText = "🟢 工作中";
+    }
+
+    // 全局异常标志
+    let currentErrorFlag = 0;
+
+    // 更新传感器UI
+    function updateSensorUI(temp, humi, sound, light) {
+        document.getElementById("tempVal").innerHTML = temp.toFixed(1) + "<span class='unit'> °C</span>";
+        document.getElementById("humiVal").innerHTML = humi.toFixed(1) + "<span class='unit'> %</span>";
+        document.getElementById("soundVal").innerHTML = Math.round(sound) + "<span class='unit'> dB</span>";
+        document.getElementById("lightVal").innerHTML = Math.round(light) + "<span class='unit'> lux</span>";
+    }
+
+    // 添加日志
+    function addLog(msg) {
+        const logDiv = document.getElementById("logPanel");
+        const time = new Date().toLocaleTimeString();
+        logDiv.innerHTML += `[${time}] ${msg}\n`;
+        logDiv.scrollTop = logDiv.scrollHeight;
+        if (logDiv.children.length > 50) logDiv.innerHTML = logDiv.innerHTML.split('\n').slice(-40).join('\n');
+        console.log(msg);
+    }
+
+    // 显示浮层提示
+    function showToast(msg, duration = 1800) {
+        let old = document.querySelector(".toast-msg");
+        if (old) old.remove();
+        let div = document.createElement("div");
+        div.className = "toast-msg";
+        div.innerText = msg;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), duration);
+    }
+
+    // 更新图表
+    function updateCharts() {
+        if (!tempHumiChart || !soundLightChart) return;
+        const labels = historyData.map(d => d.timestamp.substring(11, 16));
+        const temps = historyData.map(d => d.temp);
+        const humis = historyData.map(d => d.humi);
+        const sounds = historyData.map(d => d.sound);
+        const lights = historyData.map(d => d.light);
+
+        tempHumiChart.setOption({
+            xAxis: { type: 'category', data: labels, axisLabel: { rotate: 30, fontSize: 10 } },
+            yAxis: [{ type: 'value', name: '温度(°C)' }, { type: 'value', name: '湿度(%)' }],
+            series: [
+                { name: '温度', type: 'line', data: temps, smooth: true, lineStyle: { color: '#e76f51', width: 2 }, symbol: 'circle' },
+                { name: '湿度', type: 'line', data: humis, smooth: true, lineStyle: { color: '#2a9d8f', width: 2 }, yAxisIndex: 0 }
+            ],
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['温度', '湿度'], textStyle: { color: '#2c5a7a' } },
+            grid: { containLabel: true }
+        });
+
+        soundLightChart.setOption({
+            xAxis: { type: 'category', data: labels, axisLabel: { rotate: 30, fontSize: 10 } },
+            yAxis: [{ type: 'value', name: '声音(dB)' }, { type: 'value', name: '光照(lux)' }],
+            series: [
+                { name: '声音', type: 'line', data: sounds, smooth: true, lineStyle: { color: '#e9c46a', width: 2 } },
+                { name: '光照', type: 'line', data: lights, smooth: true, lineStyle: { color: '#5a7c9e', width: 2 } }
+            ],
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['声音', '光照'], textStyle: { color: '#2c5a7a' } }
+        });
+    }
+
+    // 接收巴法云数据
+    async function fetchData() {
+        try {
+            const url = `https://apis.bemfa.com/va/getmsg?uid=${UID}&topic=${DATA_TOPIC}&type=3&num=1`;
+            const resp = await fetch(url);
+            const json = await resp.json();
+            if (json.code === 0 && json.data && json.data.length > 0) {
+                let raw = json.data[0].msg;
+                let parts = raw.split('#').filter(p => p.trim() !== "");
+                if (parts.length >= 6) {
+                    let newTemp = parseFloat(parts[0]);
+                    let newHumi = parseFloat(parts[1]);
+                    let newSound = parseFloat(parts[2]);
+                    let newLight = parseFloat(parts[3]);
+                    let newStatusCode = parseInt(parts[4]);
+                    let newErrorFlag = parseInt(parts[5]);
+
+                    if (isNaN(newTemp)) newTemp = 0;
+                    if (isNaN(newHumi)) newHumi = 0;
+                    if (isNaN(newSound)) newSound = 0;
+                    if (isNaN(newLight)) newLight = 0;
+                    
+                    // 解析状态码
+                    const states = parseSystemStatus(newStatusCode);
+                    deviceStates.fan = states.fan;
+                    deviceStates.curtain = states.curtain;
+                    deviceStates.light = states.lightDevice;
+                    deviceStates.alarm = states.alarm;
+                    currentErrorFlag = newErrorFlag === 1 ? 1 : 0;
+                    
+                    updateSensorUI(newTemp, newHumi, newSound, newLight);
+                    updateDeviceUI();
+                    
+                    // 存储历史
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+                    historyData.push({ temp: newTemp, humi: newHumi, sound: newSound, light: newLight, timestamp: timeStr });
+                    if (historyData.length > 30) historyData.shift();
+                    updateCharts();
+                    
+                    addLog(`📊 数据更新 | 温:${newTemp}℃ 湿:${newHumi}% 声:${newSound}dB 光:${newLight}lx 状态码:${newStatusCode} 异常:${newErrorFlag}`);
+                    document.getElementById("bemfaStatus").innerHTML = "✅ 实时同步中";
+                    return;
+                }
+            }
+            document.getElementById("bemfaStatus").innerHTML = "⏳ 等待设备数据...";
+        } catch(e) {
+            console.error(e);
+            document.getElementById("bemfaStatus").innerHTML = "⚠️ 网络波动";
+        }
+    }
+
+    // 发送指令 (单次)
+    let sendingLock = false;
+    async function sendCommand(cmd, desc) {
+        if (sendingLock) {
+            showToast("请稍后再试", 800);
+            return;
+        }
+        sendingLock = true;
+        try {
+            const params = new URLSearchParams();
+            params.append('uid', UID);
+            params.append('topic', CTRL_TOPIC);
+            params.append('type', '3');
+            params.append('msg', cmd);
+            const resp = await fetch('https://apis.bemfa.com/va/postmsg', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params
+            });
+            const result = await resp.json();
+            if (result.code === 0) {
+                showToast(`✅ ${desc} 指令已发送 (${cmd})`, 1000);
+                addLog(`📤 发送指令: ${cmd} (${desc})`);
+            } else {
+                showToast(`⚠️ ${desc} 发送失败`, 1200);
+            }
+        } catch(e) {
+            showToast(`❌ 网络错误`, 1200);
+        } finally {
+            setTimeout(() => { sendingLock = false; }, 800);
+        }
+    }
+
+    // 初始化图表
+    function initCharts() {
+        const tempChartDom = document.getElementById("tempHumiChart");
+        const soundChartDom = document.getElementById("soundLightChart");
+        tempHumiChart = echarts.init(tempChartDom);
+        soundLightChart = echarts.init(soundChartDom);
+        tempHumiChart.setOption({ tooltip: { trigger: 'axis' }, xAxis: { data: [] }, yAxis: {}, series: [] });
+        soundLightChart.setOption({ tooltip: { trigger: 'axis' }, xAxis: { data: [] }, yAxis: {}, series: [] });
+        updateCharts();
+    }
+
+    // 绑定按钮事件 (A1~A8)
+    document.getElementById("fanOnBtn").addEventListener("click", () => sendCommand("A1", "风扇打开"));
+    document.getElementById("fanOffBtn").addEventListener("click", () => sendCommand("A2", "风扇关闭"));
+    document.getElementById("curtainOpenBtn").addEventListener("click", () => sendCommand("A3", "窗帘打开"));
+    document.getElementById("curtainCloseBtn").addEventListener("click", () => sendCommand("A4", "窗帘关闭"));
+    document.getElementById("lightOnBtn").addEventListener("click", () => sendCommand("A5", "照明打开"));
+    document.getElementById("lightOffBtn").addEventListener("click", () => sendCommand("A6", "照明关闭"));
+    document.getElementById("autoModeBtn").addEventListener("click", () => sendCommand("A7", "自动模式"));
+    document.getElementById("manualModeBtn").addEventListener("click", () => sendCommand("A8", "手动模式"));
+
+    // 启动轮询
+    function startPolling() {
+        fetchData();
+        setInterval(fetchData, POLL_INTERVAL);
+    }
+
+    initCharts();
+    startPolling();
+    addLog("🌿 室内环境监测系统已启动，等待巴法云数据...");
+</script>
+</body>
+</html>
